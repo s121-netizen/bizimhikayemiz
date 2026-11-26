@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Müzik Kutusu</title>
+<style>
+:root{--bg:#f3f1ec;--card:#fffdf9;--tx:#1d1a22;--mu:#6e6a78;--ac:#2f6f5e;--ac2:#e8f1ee;--bd:#dedad2;--r:10px}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1c1f25;--tx:#eceae6;--mu:#99a0a6;--ac:#6fcfb0;--ac2:#1f2d2a;--bd:#2b3037}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,sans-serif;padding-bottom:190px}
+header,main{max-width:860px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:center;justify-content:space-between;padding-top:22px;padding-bottom:6px}
+h1{font:700 28px/1.1 Georgia,"Times New Roman",serif;margin:0;letter-spacing:-.5px}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input[type=text],input[type=url],input[type=password],input[type=search],select{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:8px 10px;width:100%}
+.bar{display:flex;gap:10px;margin:14px 0 8px}
+#cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border-radius:99px;padding:4px 14px}
+section{margin:18px 0}
+h3{margin:0 0 6px;font:600 17px Georgia,serif;display:flex;gap:8px;align-items:baseline}
+h3 small{color:var(--mu);font:13px "Segoe UI",sans-serif}
+.row{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--bd);background:var(--card);margin-bottom:-1px;cursor:pointer}
+.row:first-of-type{border-radius:var(--r) var(--r) 0 0}.row:last-of-type{border-radius:0 0 var(--r) var(--r);margin-bottom:0}.row:only-of-type{border-radius:var(--r)}
+.row:hover{background:var(--ac2)}.row.cur{background:var(--ac2);border-color:var(--ac)}
+.row .t{flex:1;min-width:0}.row b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{color:var(--mu)}.row .x{display:none;padding:2px 8px}.adm .row .x{display:inline-block}
+.empty{color:var(--mu);padding:30px 0;text-align:center}
+#player{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:10px 16px 14px;display:grid;gap:8px;max-width:860px;margin:0 auto;border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0002}
+.now{display:flex;gap:12px;align-items:center}
+.cv{width:44px;height:44px;border-radius:8px;background:var(--ac);color:var(--bg);display:grid;place-items:center;font-size:22px;flex:none}
+.now div:last-child{min-width:0}.now b,.now small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.now small{color:var(--mu)}
+.seek{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mu)}
+input[type=range]{flex:1;accent-color:var(--ac);min-width:0}
+.ctl,.opt{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.big{width:52px;height:44px;font-size:20px;background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.opt{font-size:13px}.opt input[type=range]{max-width:110px}.opt select{width:auto;padding:5px 8px}
+.opt label{display:flex;gap:4px;align-items:center;cursor:pointer}
+#player.mini{position:static;max-width:none;border:0;border-radius:0;box-shadow:none;min-height:100vh}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;max-width:520px;width:calc(100% - 24px);padding:18px}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 4px;font:700 20px Georgia,serif}dialog h4{margin:16px 0 6px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g2 label,dialog>label{display:grid;gap:3px;font-size:13px;color:var(--mu)}
+#st{margin-top:10px;font-size:13px;min-height:20px}
+.note{font-size:12.5px;color:var(--mu);margin:4px 0}
+@media(max-width:520px){.g2{grid-template-columns:1fr}body{padding-bottom:230px}}
+#player{z-index:20}
+#stage[hidden]{display:none}
+#stage{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column;padding:12px 16px 215px;max-width:860px;margin:0 auto;overflow:hidden}
+.sh{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.sh b{font:700 19px Georgia,serif;display:block}.sh small{color:var(--mu)}
+.tools{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:13px;margin:8px 0}
+.tools label{display:flex;gap:4px;align-items:center}
+.tools input[type=number]{width:72px;padding:5px 8px}.tools select{width:auto;padding:5px 8px}.tools button{padding:4px 10px}
+.beats{display:flex;gap:8px;justify-content:center;min-height:14px}
+.beats i{width:12px;height:12px;border-radius:50%;background:var(--bd)}.beats i.on{background:var(--ac);transform:scale(1.35)}
+#lyr{position:relative;flex:1;min-height:0;overflow:auto;text-align:center;padding:28vh 8px;scrollbar-width:none}
+.ln{font:700 clamp(22px,4.5vw,34px)/1.3 Georgia,serif;margin:.45em 0;color:var(--mu);opacity:.6;cursor:pointer;transition:opacity .2s,color .2s,transform .2s}
+.ln.past{opacity:.3}.ln.on{color:var(--tx);opacity:1;transform:scale(1.04)}.ln.next{color:var(--ac);opacity:1;outline:2px dashed var(--ac)}
+.lab{color:var(--ac);font-size:13px;margin:1.2em 0 0}
+.rec{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;font-size:13px;padding:8px 0;border-top:1px solid var(--bd)}
+.rec label{display:flex;gap:4px;align-items:center}
+#b_rec.on{background:#c0392b;border-color:#c0392b;color:#fff}
+#takes{max-height:120px;overflow:auto}.take{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;margin:4px 0}.take audio{height:32px;max-width:230px}
+textarea{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:var(--r);padding:8px 10px;width:100%;font:inherit}
+@media(max-width:520px){#stage{padding-bottom:255px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Müzik Kutusu</h1>
+  <button id="adm">⚙ Yönet / Yükle</button>
+</header>
+<main id="main">
+  <div class="bar"><input type="search" id="q" placeholder="Şarkı, sanatçı veya albüm ara"></div>
+  <div id="cats"></div>
+  <div id="list"></div>
+</main>
+
+<audio id="audio" preload="metadata"></audio>
+
+<div id="player">
+  <div class="now"><div class="cv">♪</div><div><b id="pt">Bir şarkı seçin</b><small id="pa">Kütüphanenizden bir parçaya dokunun</small></div></div>
+  <div class="seek"><span id="cu">0:00</span><input type="range" id="sk" min="0" max="1000" value="0" aria-label="Konum"><span id="du">0:00</span></div>
+  <div class="ctl">
+    <button id="sh" title="Karıştır">🔀</button><button id="pv" title="Önceki">⏮</button>
+    <button id="pp" class="big" title="Oynat / Duraklat">▶</button>
+    <button id="nx" title="Sonraki">⏭</button><button id="rp" title="Tekrar: kapalı">🔁</button>
+  </div>
+  <div class="opt">
+    <button id="mu" title="Sessiz">🔊</button>
+    <input type="range" id="vo" min="0" max="1" step="0.01" value="1" aria-label="Ses">
+    <select id="sp" aria-label="Hız"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select>
+    <label><input type="checkbox" id="bg" checked> Arka planda çal</label>
+    <button id="ly">📝 Sözler &amp; Kayıt</button><button id="win">🗗 Pencere modu</button>
+  </div>
+</div>
+
+<div id="stage" hidden>
+  <div class="sh"><div><b id="st_t"></b><small id="st_a"></small></div><div><button id="st_ed">✎ Sözleri düzenle</button> <button id="st_x">✕ Kapat</button></div></div>
+  <div class="tools">
+    <label>BPM <input type="number" id="bpm" min="40" max="240" step="0.1"></label>
+    <button id="b_half">÷2</button><button id="b_dbl">×2</button><button id="b_det">Yeniden algıla</button>
+    <label>Satır başına bar <select id="bpl"><option>0.5</option><option>1</option><option>2</option><option>4</option></select></label>
+    <button id="b_shl" title="İlk vuruşu bir vuruş geri al">◀ vuruş</button><button id="b_off">İlk vuruş = şimdi</button><button id="b_shr" title="İlk vuruşu bir vuruş ileri al">vuruş ▶</button>
+    <label>Kayma <select id="smode"><option value="auto">Otomatik</option><option value="lrc">Zaman damgalı</option><option value="bpm">Ritme göre (BPM)</option><option value="spread">Süreye yay</option></select></label>
+    <button id="b_sync">⏱ Senkronla</button><button id="b_mark" class="on" hidden></button>
+    <button id="ab_a">A</button><button id="ab_b">B</button><button id="ab_x">Döngü yok</button>
+  </div>
+  <div class="beats"><i></i><i></i><i></i><i></i></div>
+  <div id="lyr"></div>
+  <div class="rec">
+    <button id="b_rec">● Kayıt</button>
+    <label><input type="checkbox" id="r_cnt" checked> 4 vuruş geri sayım</label>
+    <label><input type="checkbox" id="r_mix"> Beat'i de kaydet</label>
+    <label>Gecikme düzeltme <input type="number" id="r_lat" value="0" step="10" style="width:70px;padding:4px 6px"> ms</label>
+    <span id="rs" role="status"></span>
+  </div>
+  <div id="takes"></div>
+</div>
+
+<dialog id="lydlg">
+  <h2>Sözler</h2>
+  <p class="note">Her satır bir dize. <b>[Nakarat]</b> gibi köşeli etiketler zamanlamaya girmez. <b>[01:23.45]</b> ile başlayan satırlar zamanlı (LRC) sayılır; zamanları elle yazmak yerine “Senkronla” düğmesini kullanabilirsiniz.</p>
+  <textarea id="lytxt" rows="14" placeholder="[Verse 1]&#10;İlk dize&#10;İkinci dize"></textarea>
+  <p class="note" id="lynote"></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button id="lyx">İptal</button><button id="lys" class="on">Kaydet</button></div>
+</dialog>
+
+<dialog id="dlg">
+  <h2>Yönet</h2>
+  <p class="note">Şarkılar bu deponun <b>music/</b> klasörüne yüklenir, bilgiler <b>library.json</b> dosyasına yazılır.</p>
+  <h4>GitHub bağlantısı</h4>
+  <div class="g2">
+    <label>Kullanıcı adı<input type="text" id="g_owner"></label>
+    <label>Depo adı<input type="text" id="g_repo"></label>
+    <label>Dal<input type="text" id="g_branch" placeholder="main"></label>
+    <label>Erişim anahtarı (token)<input type="password" id="g_token" placeholder="github_pat_..."></label>
+  </div>
+  <p class="note">Anahtar yalnızca bu tarayıcıda saklanır. Ortak bilgisayarda kullanmayın.</p>
+  <h4>Şarkı ekle</h4>
+  <div class="g2">
+    <label>MP3 dosyaları<input type="file" id="fl" accept="audio/*,.mp3" multiple></label>
+    <label>veya doğrudan bağlantı<input type="url" id="ur" placeholder="https://.../sarki.mp3"></label>
+    <label>Şarkı adı<input type="text" id="m_title" placeholder="boşsa dosya adı"></label>
+    <label>Sanatçı<input type="text" id="m_artist"></label>
+    <label>Albüm<input type="text" id="m_album" list="dl_album"></label>
+    <label>Kategori<input type="text" id="m_cat" list="dl_cat" placeholder="Rock, Podcast..."></label>
+  </div>
+  <datalist id="dl_album"></datalist><datalist id="dl_cat"></datalist>
+  <div id="st" role="status"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+    <button id="close">Kapat</button><button id="up" class="on">Yükle ve kaydet</button>
+  </div>
+</dialog>
+
+<script>
+const $=s=>document.querySelector(s), a=$('#audio');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const guess=()=>{const h=location.hostname;return h.endsWith('.github.io')?{owner:h.split('.')[0],repo:location.pathname.split('/')[1]||h,branch:'main'}:{branch:'main'}};
+const cfg={...guess(),...store.get('gh',{})};
+let lib={tracks:[]},view=[],queue=[],curId=null,cat='Tümü',q='',shuf=false,rp=0,resume=false;
+const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
+
+/* ---------- Kütüphane ---------- */
+async function load(){
+  try{const r=await fetch('library.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;lib=await r.json();lib.tracks||=[]}
+  catch{lib={tracks:[]}}
+  render();
+}
+function render(){applyLocal();
+  document.body.classList.toggle('adm',!!cfg.token);
+  const cats=['Tümü',...new Set(lib.tracks.map(t=>t.category).filter(Boolean))];
+  if(!cats.includes(cat))cat='Tümü';
+  $('#cats').innerHTML=cats.map(c=>`<button class="chip${c===cat?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  const g={};
+  lib.tracks.filter(t=>(cat==='Tümü'||t.category===cat)&&`${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(q))
+    .forEach(t=>(g[t.album||'Albümsüz']??=[]).push(t));
+  view=Object.values(g).flat();
+  $('#list').innerHTML=Object.entries(g).map(([al,ts])=>`<section><h3>${esc(al)} <small>${ts.length} parça</small></h3>${ts.map(t=>
+    `<div class="row${t.id===curId?' cur':''}" data-id="${t.id}"><div class="t"><b>${esc(t.title)}</b><small>${esc(t.artist||'Bilinmeyen sanatçı')}${t.category?' · '+esc(t.category):''}${t.bpm?' · '+Math.round(t.bpm)+' BPM':''}</small></div><button class="x" data-ed="${t.id}" title="Düzenle">✎</button><button class="x" data-del="${t.id}" title="Sil">🗑</button></div>`).join('')}</section>`).join('')
+    ||'<p class="empty">Henüz şarkı yok. “Yönet / Yükle” ile ilk MP3’ünüzü ekleyin.</p>';
+  $('#dl_album').innerHTML=[...new Set(lib.tracks.map(t=>t.album).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
+  $('#dl_cat').innerHTML=cats.slice(1).map(x=>`<option value="${esc(x)}">`).join('');
+}
+$('#cats').onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;render()}};
+$('#q').oninput=e=>{q=e.target.value.toLowerCase();render()};
+$('#list').onclick=async e=>{
+  const ed=e.target.dataset.ed,del=e.target.dataset.del;
+  if(ed){const t=lib.tracks.find(x=>x.id===ed);const n=k=>prompt(k,t[k.toLowerCase()]||'');
+    const v={title:prompt('Şarkı adı',t.title),artist:prompt('Sanatçı',t.artist||''),album:prompt('Albüm',t.album||''),category:prompt('Kategori',t.category||'')};
+    if(Object.values(v).some(x=>x===null))return;
+    try{await mutate(l=>Object.assign(l.tracks.find(x=>x.id===ed)||{},v),'Şarkı bilgisi düzenlendi')}catch(err){alert(err.message)}return}
+  if(del){const t=lib.tracks.find(x=>x.id===del);if(!confirm(`“${t.title}” silinsin mi?`))return;
+    try{if(t.file){const r=await api(t.file+'?ref='+cfg.branch);if(r.ok){const j=await r.json();await api(t.file,{method:'DELETE',body:JSON.stringify({message:'Şarkı sil',sha:j.sha,branch:cfg.branch})})}}
+      await mutate(l=>l.tracks=l.tracks.filter(x=>x.id!==del),'Şarkı silindi')}catch(err){alert(err.message)}return}
+  const r=e.target.closest('.row');if(r)play(r.dataset.id);
+};
+
+/* ---------- Oynatıcı ---------- */
+function play(id){
+  const t=lib.tracks.find(x=>x.id===id);if(!t)return;
+  if(rec)stopRec();curId=id;queue=view.slice();
+  a.src=t.url||t.file.split('/').map(encodeURIComponent).join('/');
+  a.playbackRate=+$('#sp').value;a.play().catch(()=>{});
+  $('#pt').textContent=t.title;$('#pa').textContent=[t.artist,t.album].filter(Boolean).join(' — ')||'Bilinmeyen sanatçı';
+  document.title=t.title+' · Müzik Kutusu';refreshStage();autoBpm(t);
+  document.querySelectorAll('.row').forEach(r=>r.classList.toggle('cur',r.dataset.id===id));
+  if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist||'',album:t.album||''});
+}
+function step(d){
+  if(!queue.length)return;let i=queue.findIndex(t=>t.id===curId);
+  i=shuf?Math.floor(Math.random()*queue.length):(i+d+queue.length)%queue.length;play(queue[i].id);
+}
+const toggle=()=>a.src?(a.paused?a.play():a.pause()):view[0]&&play(view[0].id);
+$('#pp').onclick=toggle;$('#nx').onclick=()=>step(1);$('#pv').onclick=()=>a.currentTime>3?a.currentTime=0:step(-1);
+$('#sh').onclick=e=>{shuf=!shuf;e.currentTarget.classList.toggle('on',shuf)};
+$('#rp').onclick=e=>{rp=(rp+1)%3;const b=e.currentTarget;b.textContent=rp===2?'🔂':'🔁';b.classList.toggle('on',rp>0);b.title=['Tekrar: kapalı','Tekrar: tüm liste','Tekrar: tek şarkı'][rp]};
+a.onplay=()=>$('#pp').textContent='⏸';a.onpause=()=>$('#pp').textContent='▶';
+a.onloadedmetadata=()=>$('#du').textContent=fmt(a.duration);
+a.ontimeupdate=()=>{$('#cu').textContent=fmt(a.currentTime);if(a.duration)$('#sk').value=a.currentTime/a.duration*1000;
+  if('mediaSession'in navigator&&a.duration)try{navigator.mediaSession.setPositionState({duration:a.duration,position:a.currentTime,playbackRate:a.playbackRate})}catch{}};
+a.onended=()=>{if(rec)stopRec();if(rp===2){a.currentTime=0;a.play()}else{const i=queue.findIndex(t=>t.id===curId);if(rp===1||shuf||i<queue.length-1)step(1)}};
+$('#sk').oninput=e=>{if(a.duration)a.currentTime=e.target.value/1000*a.duration};
+$('#vo').value=store.get('vol',1);a.volume=+$('#vo').value;
+$('#vo').oninput=e=>{a.volume=+e.target.value;a.muted=false;store.set('vol',a.volume)};
+a.onvolumechange=()=>$('#mu').textContent=a.muted||a.volume===0?'🔇':a.volume<.5?'🔉':'🔊';
+$('#mu').onclick=()=>a.muted=!a.muted;
+$('#sp').onchange=e=>{a.playbackRate=+e.target.value;a.preservesPitch=true};
+$('#bg').checked=store.get('bg',true);$('#bg').onchange=e=>store.set('bg',e.target.checked);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&!$('#bg').checked&&!a.paused&&!win){a.pause();resume=true}
+  else if(!document.hidden&&resume){resume=false;a.play()}
+});
+if('mediaSession'in navigator){const m=navigator.mediaSession;
+  m.setActionHandler('play',()=>a.play());m.setActionHandler('pause',()=>a.pause());
+  m.setActionHandler('previoustrack',()=>step(-1));m.setActionHandler('nexttrack',()=>step(1));
+  m.setActionHandler('seekto',e=>a.currentTime=e.seekTime)}
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();toggle()}if(e.code==='ArrowRight')a.currentTime+=5;if(e.code==='ArrowLeft')a.currentTime-=5});
+
+/* ---------- Pencere modu ---------- */
+let win=null;
+async function popOut(){
+  const p=$('#player');
+  if(win){win.close();return}
+  let w=null;
+  if(window.documentPictureInPicture){try{w=await documentPictureInPicture.requestWindow({width:400,height:260})}catch{}}
+  if(!w)w=window.open('','mini','popup,width=400,height=260');
+  if(!w){alert('Pencere açılamadı. Tarayıcıda bu site için açılır pencerelere izin verin.');return}
+  w.document.title='Müzik Kutusu';
+  w.document.head.appendChild(w.document.importNode(document.querySelector('style'),true));
+  w.document.body.style.cssText='margin:0;padding:0';
+  w.document.body.appendChild(p);p.classList.add('mini');win=w;$('#win').textContent='🗖 Ana pencere';
+  w.addEventListener('pagehide',()=>{document.body.appendChild(p);p.classList.remove('mini');win=null;$('#win').textContent='🗗 Pencere modu'});
+  addEventListener('beforeunload',()=>w.close());
+}
+$('#win').onclick=popOut;
+
+/* ---------- GitHub yönetimi ---------- */
+const api=(path,o={})=>fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}`,{...o,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
+const dec=c=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\n/g,'')),x=>x.charCodeAt(0))));
+const enc=s=>{let b='';new TextEncoder().encode(s).forEach(x=>b+=String.fromCharCode(x));return btoa(b)};
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+const fail=async r=>{let m=r.status;try{m=(await r.json()).message}catch{}return Error('GitHub: '+m)};
+async function mutate(fn,msg){
+  let l={tracks:[]},sha;
+  const r=await api('library.json?ref='+cfg.branch);
+  if(r.ok){const j=await r.json();l=dec(j.content);sha=j.sha}else if(r.status!==404)throw await fail(r);
+  l.tracks||=[];fn(l);
+  const w=await api('library.json',{method:'PUT',body:JSON.stringify({message:msg,content:enc(JSON.stringify(l,null,2)),branch:cfg.branch,sha})});
+  if(!w.ok)throw await fail(w);
+  lib=l;render();
+}
+['owner','repo','branch','token'].forEach(k=>{const i=$('#g_'+k);i.value=cfg[k]||'';i.onchange=()=>{cfg[k]=i.value.trim();store.set('gh',cfg);render()}});
+$('#adm').onclick=()=>$('#dlg').showModal();$('#close').onclick=()=>$('#dlg').close();
+const st=(m,bad)=>{$('#st').textContent=m;$('#st').style.color=bad?'#c0392b':'var(--ac)'};
+$('#up').onclick=async()=>{
+  if(!cfg.token||!cfg.owner||!cfg.repo)return st('Önce kullanıcı adı, depo adı ve erişim anahtarını girin.',1);
+  const files=[...$('#fl').files],url=$('#ur').value.trim();
+  if(!files.length&&!url)return st('Bir MP3 dosyası seçin veya bağlantı girin.',1);
+  const meta={artist:$('#m_artist').value.trim(),album:$('#m_album').value.trim(),category:$('#m_cat').value.trim()},title=$('#m_title').value.trim();
+  const add=[],id=()=>Math.random().toString(36).slice(2,10);
+  $('#up').disabled=true;
+  try{
+    for(const [i,f] of files.entries()){
+      st(`Yükleniyor ${i+1}/${files.length}: ${f.name}`);
+      const path='music/'+Date.now().toString(36)+'-'+f.name.replace(/[^\w.\-]+/g,'_');
+      const r=await api(path,{method:'PUT',body:JSON.stringify({message:'Şarkı ekle: '+f.name,content:await b64(f),branch:cfg.branch})});
+      if(!r.ok)throw await fail(r);
+      add.push({id:id(),title:files.length===1&&title?title:f.name.replace(/\.[^.]+$/,''),...meta,file:path});
+    }
+    if(!files.length)add.push({id:id(),title:title||decodeURIComponent(url.split('/').pop().replace(/\.[^.]+$/,''))||'Adsız',...meta,url});
+    st('Kütüphane kaydediliyor…');
+    await mutate(l=>l.tracks.push(...add),`${add.length} şarkı eklendi`);
+    st(`${add.length} şarkı eklendi. Yeni dosyalar sitede yaklaşık 1 dakika içinde çalınabilir olur.`);
+    $('#fl').value='';$('#ur').value='';$('#m_title').value='';
+  }catch(e){st(e.message,1)}
+  $('#up').disabled=false;
+};
+/* ---------- Sözler, BPM, kayıt ---------- */
+const T=()=>lib.tracks.find(x=>x.id===curId);
+const msg=m=>{const e=$('#rs');if(e)e.textContent=m};
+function applyLocal(){lib.tracks.forEach(t=>Object.assign(t,store.get('tp:'+t.id,{})))}
+async function saveTrack(id,patch,remote=true){
+  const t=lib.tracks.find(x=>x.id===id);if(!t)return;
+  store.set('tp:'+id,{...store.get('tp:'+id,{}),...patch});Object.assign(t,patch);
+  if(remote&&cfg.token&&cfg.owner&&cfg.repo){try{await mutate(l=>Object.assign(l.tracks.find(x=>x.id===id)||{},patch),'Şarkı ayarları güncellendi')}catch(e){msg(e.message)}}
+}
+const edit=patch=>{const t=T();if(t)saveTrack(t.id,patch).then(()=>{render();lastIdx=-2;paint()})};
+
+/* BPM algılama */
+function analyze(buf){
+  const sr=buf.sampleRate,d=buf.getChannelData(0),n=Math.min(d.length,sr*100),hop=256,fps=sr/hop;
+  const k=1-Math.exp(-2*Math.PI*180/sr);let lp=0,pl=0,ph=0,sl=0,sh=0,c=0;const env=[];
+  for(let s=0;s<n;s++){const x=d[s];lp+=k*(x-lp);const h=x-lp;sl+=lp*lp;sh+=h*h;
+    if(++c===hop){const L=Math.sqrt(sl/hop),H=Math.sqrt(sh/hop);env.push(Math.max(0,L-pl)*2+Math.max(0,H-ph));pl=L;ph=H;sl=sh=c=0}}
+  const N=env.length,m=env.reduce((x,y)=>x+y,0)/N,e=env.map(x=>x-m);
+  const ac=L=>{const l=Math.floor(L),f=L-l;let s=0;for(let i=0;i+l+1<N;i++)s+=e[i]*(e[i+l]*(1-f)+e[i+l+1]*f);return s/(N-l)};
+  let best=100,bs=-1e18;
+  for(let b=60;b<=180;b+=.25){const L=fps*60/b,sc=(ac(L)+.5*ac(2*L)+.25*ac(4*L))*Math.exp(-.5*(Math.log2(b/105)/.8)**2);if(sc>bs){bs=sc;best=b}}
+  const P=fps*60/best;let bp=0,bv=-1;
+  for(let p=0;p<P;p+=.5){let v=0;for(let x=p;x<N;x+=P)v+=env[Math.round(x)]||0;if(v>bv){bv=v;bp=p}}
+  const r=Math.round(best);
+  return{bpm:Math.abs(best-r)<.35?r:Math.round(best*10)/10,off:+(bp/fps).toFixed(3)};
+}
+async function detect(t){
+  const url=t.url||t.file.split('/').map(encodeURIComponent).join('/');
+  const ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:22050});
+  try{return analyze(await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()))}finally{ctx.close()}
+}
+const autoBusy=new Set();
+function autoBpm(t,force){
+  if((!force&&t.bpm)||autoBusy.has(t.id))return;
+  autoBusy.add(t.id);msg('BPM algılanıyor…');
+  detect(t).then(r=>{saveTrack(t.id,r,false);msg('BPM algılandı: '+r.bpm+'. Yanlışsa ÷2 / ×2 deneyin.');render();if(curId===t.id)refreshStage()})
+   .catch(()=>msg('BPM otomatik algılanamadı (harici bağlantı izin vermiyor olabilir). Elle girin.'))
+   .finally(()=>autoBusy.delete(t.id));
+}
+
+/* Sözler */
+let lines=[],tl=[],stageOpen=false,lastIdx=-2,ab=[null,null],syncing=null;
+function parseLyrics(txt){
+  return(txt||'').split(/\r?\n/).map(raw=>{const l=raw.trim();if(!l)return{sp:1};
+    const m=l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
+    if(m)return{t:Number(m[1])*60+Number(m[2]),x:m[3]};
+    if(/^\[[^\d\]][^\]]*\]$/.test(l))return{lab:1,x:l.slice(1,-1)};
+    return{x:l}});
+}
+function drawLyrics(){
+  const t=T();lines=parseLyrics(t&&t.lyrics);tl=[];lines.forEach((l,i)=>{if(!l.sp&&!l.lab)tl.push(i)});
+  $('#lyr').innerHTML=tl.length?lines.map((l,i)=>l.sp?'':l.lab?`<p class="lab">${esc(l.x)}</p>`:`<p class="ln" data-i="${i}">${esc(l.x)}</p>`).join(''):'<p class="empty">Bu şarkı için söz yok. “Sözleri düzenle” ile ekleyin.</p>';
+  lastIdx=-2;
+}
+const modeOf=t=>{const m=t.smode||'auto';return m!=='auto'?m:lines.some(l=>l.t!=null)?'lrc':t.bpm?'bpm':'spread'};
+function lineStart(t,k){const m=modeOf(t);
+  if(m==='lrc')return lines[tl[k]].t??0;
+  if(m==='bpm')return(t.off||0)+k*240/t.bpm*(+t.bpl||1);
+  return k/tl.length*(a.duration||0)}
+function activeIdx(t,tm){
+  if(!tl.length)return -1;const m=modeOf(t);
+  if(m==='lrc'){let r=-1;tl.forEach((i,k)=>{const x=lines[i].t;if(x!=null&&x<=tm)r=k});return r}
+  if(m==='bpm'){if(!t.bpm)return -1;const k=Math.floor((tm-(t.off||0))/(240/t.bpm*(+t.bpl||1)));return k<0?-1:Math.min(k,tl.length-1)}
+  return a.duration?Math.min(tl.length-1,Math.floor(tm/a.duration*tl.length)):-1;
+}
+function paint(){
+  if(!stageOpen)return;const t=T();if(!t)return;const tm=a.currentTime;
+  if(!syncing){const k=activeIdx(t,tm);
+    if(k!==lastIdx){lastIdx=k;const box=$('#lyr');
+      box.querySelectorAll('.ln').forEach(p=>{const i=+p.dataset.i;p.classList.toggle('on',k>=0&&i===tl[k]);p.classList.toggle('past',k>=0&&i<tl[k])});
+      const el=box.querySelector('.ln.on');if(el)box.scrollTo({top:el.offsetTop-box.clientHeight/2+el.clientHeight/2,behavior:'smooth'})}}
+  const b=t.bpm?Math.floor((tm-(t.off||0))/(60/t.bpm)):-1;
+  document.querySelectorAll('.beats i').forEach((d,i)=>d.classList.toggle('on',!a.paused&&b>=0&&((b%4)+4)%4===i));
+}
+function tick(){
+  if(!a.paused)requestAnimationFrame(tick);
+  if(ab[0]!=null&&ab[1]!=null&&ab[1]>ab[0]&&a.currentTime>=ab[1])a.currentTime=ab[0];
+  paint();
+}
+a.addEventListener('play',()=>requestAnimationFrame(tick));
+['seeked','timeupdate','pause'].forEach(ev=>a.addEventListener(ev,paint));
+function refreshStage(){
+  const t=T();if(!stageOpen||!t)return;
+  $('#st_t').textContent=t.title;$('#st_a').textContent=[t.artist,t.album].filter(Boolean).join(' — ');
+  $('#bpm').value=t.bpm||'';$('#bpl').value=String(t.bpl||1);$('#smode').value=t.smode||'auto';
+  drawLyrics();listTakes();paint();
+}
+$('#ly').onclick=()=>{if(!T())return alert('Önce bir şarkı seçin.');stageOpen=true;$('#stage').hidden=false;refreshStage();autoBpm(T())};
+$('#st_x').onclick=()=>{stageOpen=false;$('#stage').hidden=true};
+$('#bpm').onchange=e=>edit({bpm:+e.target.value||0});
+$('#b_half').onclick=()=>{const t=T();if(t&&t.bpm)edit({bpm:+(t.bpm/2).toFixed(1)})};
+$('#b_dbl').onclick=()=>{const t=T();if(t&&t.bpm)edit({bpm:+(t.bpm*2).toFixed(1)})};
+$('#b_det').onclick=()=>autoBpm(T(),true);
+$('#bpl').onchange=e=>edit({bpl:+e.target.value});
+$('#smode').onchange=e=>edit({smode:e.target.value});
+$('#b_off').onclick=()=>edit({off:+a.currentTime.toFixed(3)});
+$('#b_shl').onclick=()=>{const t=T();if(t&&t.bpm)edit({off:+Math.max(0,(t.off||0)-60/t.bpm).toFixed(3)})};
+$('#b_shr').onclick=()=>{const t=T();if(t&&t.bpm)edit({off:+((t.off||0)+60/t.bpm).toFixed(3)})};
+const abUI=()=>$('#ab_x').textContent=ab[0]!=null&&ab[1]!=null?`Döngü ${fmt(ab[0])}–${fmt(ab[1])} ✕`:'Döngü yok';
+$('#ab_a').onclick=()=>{ab[0]=a.currentTime;abUI()};$('#ab_b').onclick=()=>{ab[1]=a.currentTime;abUI()};
+$('#ab_x').onclick=()=>{ab=[null,null];abUI()};
+$('#lyr').onclick=e=>{const p=e.target.closest('.ln'),t=T();if(!p||syncing||!t)return;
+  const k=tl.indexOf(+p.dataset.i);a.currentTime=lineStart(t,k);if(a.paused)a.play()};
+
+/* Söz düzenleme */
+$('#st_ed').onclick=()=>{const t=T();if(!t)return;$('#lytxt').value=t.lyrics||'';
+  $('#lynote').textContent=cfg.token?'Sözler GitHub’daki library.json dosyasına da kaydedilir.':'Erişim anahtarı yok: sözler yalnızca bu tarayıcıya kaydedilir.';$('#lydlg').showModal()};
+$('#lyx').onclick=()=>$('#lydlg').close();
+$('#lys').onclick=async()=>{const t=T();$('#lys').disabled=true;await saveTrack(t.id,{lyrics:$('#lytxt').value});$('#lys').disabled=false;$('#lydlg').close();drawLyrics();paint()};
+
+/* Senkronla: her satır başlarken işaretle */
+function markUI(){const el=[...document.querySelectorAll('.ln')].find(p=>+p.dataset.i===tl[syncing.k]);
+  document.querySelectorAll('.ln.next').forEach(p=>p.classList.remove('next'));
+  if(el){el.classList.add('next');$('#lyr').scrollTo({top:el.offsetTop-$('#lyr').clientHeight/2,behavior:'smooth'})}
+  $('#b_mark').textContent=`Satırı işaretle (${syncing.k+1}/${tl.length}) · Enter`}
+function mark(){if(!syncing)return;syncing.ts[syncing.k++]=a.currentTime;syncing.k>=tl.length?endSync(true):markUI()}
+async function endSync(ok){
+  const s=syncing;syncing=null;$('#b_sync').textContent='⏱ Senkronla';$('#b_mark').hidden=true;
+  document.querySelectorAll('.ln.next').forEach(p=>p.classList.remove('next'));
+  if(!ok)return;a.pause();
+  const stamp=x=>{const m=Math.floor(x/60);return`[${String(m).padStart(2,'0')}:${(x-m*60).toFixed(2).padStart(5,'0')}]`};
+  const out=lines.map((l,i)=>l.sp?'':l.lab?`[${l.x}]`:stamp(s.ts[tl.indexOf(i)])+' '+l.x).join('\n');
+  await saveTrack(T().id,{lyrics:out,smode:'auto'});drawLyrics();paint();msg('Senkron kaydedildi.');
+}
+$('#b_sync').onclick=()=>{
+  if(syncing)return endSync(false);
+  if(!T()||!tl.length)return alert('Önce sözleri ekleyin.');
+  syncing={k:0,ts:[]};a.currentTime=0;a.play();$('#b_sync').textContent='⏹ İptal';$('#b_mark').hidden=false;markUI();
+};
+$('#b_mark').onclick=mark;
+document.addEventListener('keydown',e=>{if(syncing&&(e.code==='Enter'||e.code==='KeyJ')&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)){e.preventDefault();mark()}});
+
+/* Kayıt (IndexedDB'de saklanır) */
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('muzikkutusu',1);r.onupgradeneeded=()=>r.result.createObjectStore('takes',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=no});
+async function tx(mode,fn){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('takes',mode),r=fn(t.objectStore('takes'));t.oncomplete=()=>ok(r&&r.result);t.onerror=no})}
+let rec=null,mic=null,actx=null,srcNode=null,mixDest=null,cnt=0;
+$('#r_lat').value=store.get('lat',0);$('#r_lat').onchange=e=>store.set('lat',+e.target.value||0);
+const beep=(t0,hi)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=hi?1200:800;g.gain.setValueAtTime(.25,t0);g.gain.exponentialRampToValueAtTime(.001,t0+.09);o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+.1)};
+const recUI=on=>{$('#b_rec').textContent=on?'■ Durdur':'● Kayıt';$('#b_rec').classList.toggle('on',on)};
+async function startRec(){
+  const t=T();if(!t)return msg('Önce bir şarkı seçin.');
+  try{actx||=new (window.AudioContext||window.webkitAudioContext)();await actx.resume();
+    mic||=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch{return msg('Mikrofon açılamadı. Tarayıcıda izin verin.')}
+  const mix=$('#r_mix').checked&&!t.url;
+  if($('#r_mix').checked&&t.url)msg('Harici bağlantılı şarkıda beat kaydı yapılamaz; yalnızca ses kaydedilecek.');
+  let stream=mic;
+  if(mix){srcNode||=(()=>{const s=actx.createMediaElementSource(a);s.connect(actx.destination);return s})();
+    mixDest=actx.createMediaStreamDestination();srcNode.connect(mixDest);actx.createMediaStreamSource(mic).connect(mixDest);stream=mixDest.stream}
+  const mime=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+  const r=new MediaRecorder(stream,mime?{mimeType:mime}:{}),chunks=[];rec=r;
+  r.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  r.onstop=async()=>{
+    if(mixDest&&srcNode){try{srcNode.disconnect(mixDest)}catch{}}mixDest=null;
+    const blob=new Blob(chunks,{type:r.mimeType||mime||'audio/webm'});if(blob.size<500)return;
+    await tx('readwrite',s=>s.put({id:Date.now().toString(36),trackId:t.id,name:'Kayıt '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),date:Date.now(),blob,mix,type:blob.type}));
+    msg('Kayıt kaydedildi.');listTakes();
+  };
+  a.pause();a.currentTime=0;recUI(true);
+  const go=()=>{msg('Kaydediliyor…');r.start();a.play()};
+  if($('#r_cnt').checked&&t.bpm){const sp=60/t.bpm,n=actx.currentTime+.1;for(let i=0;i<4;i++)beep(n+i*sp,i===0);msg('Geri sayım…');cnt=setTimeout(go,(.1+4*sp)*1000)}
+  else go();
+}
+function stopRec(){clearTimeout(cnt);a.pause();const r=rec;rec=null;recUI(false);if(r&&r.state!=='inactive')r.stop()}
+$('#b_rec').onclick=()=>rec?stopRec():startRec();
+async function listTakes(){
+  const t=T();if(!stageOpen||!t)return;
+  const mine=((await tx('readonly',s=>s.getAll()))||[]).filter(x=>x.trackId===t.id).sort((x,y)=>y.date-x.date);
+  $('#takes').innerHTML=mine.map(k=>`<div class="take" data-k="${k.id}"><b>${esc(k.name)}</b>${k.mix?'<small>beat dahil</small>':''}<audio controls preload="none" src="${URL.createObjectURL(k.blob)}"></audio>${k.mix?'':'<button data-act="with">▶ Beat ile</button>'}<button data-act="dl">İndir</button><button data-act="rm">Sil</button></div>`).join('')||'<p class="note">Bu şarkı için henüz kayıt yok.</p>';
+}
+$('#takes').onclick=async e=>{
+  const act=e.target.dataset.act;if(!act)return;const d=e.target.closest('.take'),id=d.dataset.k;
+  const k=((await tx('readonly',s=>s.getAll()))||[]).find(x=>x.id===id);if(!k)return;
+  if(act==='rm'&&confirm('Kayıt silinsin mi?')){await tx('readwrite',s=>s.delete(id));listTakes()}
+  if(act==='dl'){const l=document.createElement('a');l.href=URL.createObjectURL(k.blob);l.download=(T().title+'-'+k.name).replace(/[\\/:*?"<>|]/g,'-')+(k.type.includes('mp4')?'.m4a':'.webm');l.click()}
+  if(act==='with'){const ta=d.querySelector('audio');a.pause();a.currentTime=0;ta.currentTime=Math.max(0,(+$('#r_lat').value||0)/1000);a.play();ta.play()}
+};
+load();
+</script>
+</body>
+</html>
