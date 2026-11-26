@@ -209,7 +209,7 @@ $('#list').onclick=async e=>{
 function play(id){
   const t=lib.tracks.find(x=>x.id===id);if(!t)return;
   if(rec)stopRec();curId=id;queue=view.slice();
-  a.src=t.url||t.file.split('/').map(encodeURIComponent).join('/');
+  a.src=tmpSrc[id]||t.url||t.file.split('/').map(encodeURIComponent).join('/');
   a.playbackRate=+$('#sp').value;a.play().catch(()=>{});
   $('#pt').textContent=t.title;$('#pa').textContent=[t.artist,t.album].filter(Boolean).join(' — ')||'Bilinmeyen sanatçı';
   document.title=t.title+' · Müzik Kutusu';refreshStage();autoBpm(t);
@@ -283,6 +283,30 @@ async function mutate(fn,msg){
 ['owner','repo','dir','branch','token'].forEach(k=>{const i=$('#g_'+k);i.value=cfg[k]||'';i.onchange=()=>{cfg[k]=i.value.trim();store.set('gh',cfg);render()}});
 $('#adm').onclick=()=>$('#dlg').showModal();$('#close').onclick=()=>$('#dlg').close();
 const st=(m,bad)=>{$('#st').textContent=m;$('#st').style.color=bad?'#c0392b':'var(--ac)'};
+const tmpSrc={};
+const dirp=()=>cfg.dir?cfg.dir.replace(/^\/|\/$/g,'')+'/':'';
+const gapi=(p,o={})=>fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/${p}`,{...o,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
+const gj=async r=>{if(!r.ok)throw await fail(r);return r.json()};
+async function pool(items,n,fn){const out=[];let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k],k)}}));return out}
+/* Tüm dosyalar + library.json tek commit'te: tek yayın, çok daha hızlı */
+async function commitAll(entries,fn,msg){
+  const r=await api('library.json?ref='+cfg.branch);let l={tracks:[]};
+  if(r.ok)l=dec((await r.json()).content);else if(r.status!==404)throw await fail(r);
+  l.tracks||=[];fn(l);
+  const items=[...entries,{path:'library.json',content:enc(JSON.stringify(l,null,2))}];let done=0;
+  const blobs=await pool(items,3,async it=>{
+    const content=it.file?await b64(it.file):it.content;
+    const b=await gj(await gapi('git/blobs',{method:'POST',body:JSON.stringify({content,encoding:'base64'})}));
+    st(`Yükleniyor ${++done}/${items.length}`);return b.sha});
+  st('Tek commit hazırlanıyor…');
+  const ref=await gj(await gapi('git/ref/heads/'+cfg.branch));
+  const cm=await gj(await gapi('git/commits/'+ref.object.sha));
+  const tree=await gj(await gapi('git/trees',{method:'POST',body:JSON.stringify({base_tree:cm.tree.sha,tree:items.map((it,i)=>({path:dirp()+it.path,mode:'100644',type:'blob',sha:blobs[i]}))})}));
+  const nc=await gj(await gapi('git/commits',{method:'POST',body:JSON.stringify({message:msg,tree:tree.sha,parents:[ref.object.sha]})}));
+  await gj(await gapi('git/refs/heads/'+cfg.branch,{method:'PATCH',body:JSON.stringify({sha:nc.sha})}));
+  lib=l;render();
+}
+a.addEventListener('error',()=>{const t=T();if(t&&tmpSrc[t.id]&&a.src===tmpSrc[t.id]){delete tmpSrc[t.id];a.src=t.url||t.file.split('/').map(encodeURIComponent).join('/');a.play().catch(()=>{})}});
 $('#up').onclick=async()=>{
   if(!cfg.token||!cfg.owner||!cfg.repo)return st('Önce kullanıcı adı, depo adı ve erişim anahtarını girin.',1);
   const files=[...$('#fl').files],url=$('#ur').value.trim();
@@ -291,17 +315,14 @@ $('#up').onclick=async()=>{
   const add=[],id=()=>Math.random().toString(36).slice(2,10);
   $('#up').disabled=true;
   try{
-    for(const [i,f] of files.entries()){
-      st(`Yükleniyor ${i+1}/${files.length}: ${f.name}`);
-      const path='music/'+Date.now().toString(36)+'-'+f.name.replace(/[^\w.\-]+/g,'_');
-      const r=await api(path,{method:'PUT',body:JSON.stringify({message:'Şarkı ekle: '+f.name,content:await b64(f),branch:cfg.branch})});
-      if(!r.ok)throw await fail(r);
-      add.push({id:id(),title:files.length===1&&title?title:f.name.replace(/\.[^.]+$/,''),...meta,file:path});
-    }
+    const ents=[];
+    files.forEach(f=>{const path='music/'+Date.now().toString(36)+'-'+f.name.replace(/[^\w.\-]+/g,'_');ents.push({path,file:f});
+      add.push({id:id(),title:files.length===1&&title?title:f.name.replace(/\.[^.]+$/,''),...meta,file:path})});
     if(!files.length)add.push({id:id(),title:title||decodeURIComponent(url.split('/').pop().replace(/\.[^.]+$/,''))||'Adsız',...meta,url});
-    st('Kütüphane kaydediliyor…');
-    await mutate(l=>l.tracks.push(...add),`${add.length} şarkı eklendi`);
-    st(`${add.length} şarkı eklendi. Yeni dosyalar sitede yaklaşık 1 dakika içinde çalınabilir olur.`);
+    st('Yükleniyor…');
+    await commitAll(ents,l=>l.tracks.push(...add),`${add.length} şarkı eklendi`);
+    add.forEach(t=>{if(t.file)tmpSrc[t.id]=`https://raw.githubusercontent.com/${cfg.owner}/${cfg.repo}/${cfg.branch}/${dirp()}${t.file}`});
+    st(`${add.length} şarkı eklendi. Hemen çalabilirsiniz; siteyi yenileyince herkes için de görünür.`);
     $('#fl').value='';$('#ur').value='';$('#m_title').value='';
   }catch(e){st(e.message,1)}
   $('#up').disabled=false;
@@ -333,7 +354,7 @@ function analyze(buf){
   return{bpm:Math.abs(best-r)<.35?r:Math.round(best*10)/10,off:+(bp/fps).toFixed(3)};
 }
 async function detect(t){
-  const url=t.url||t.file.split('/').map(encodeURIComponent).join('/');
+  const url=tmpSrc[t.id]||t.url||t.file.split('/').map(encodeURIComponent).join('/');
   const ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:22050});
   try{return analyze(await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()))}finally{ctx.close()}
 }
