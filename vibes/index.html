@@ -138,6 +138,7 @@ textarea{background:var(--card);color:var(--tx);border:1px solid var(--bd);borde
   <div class="g2">
     <label>Kullanıcı adı<input type="text" id="g_owner"></label>
     <label>Depo adı<input type="text" id="g_repo"></label>
+    <label>Site klasörü<input type="text" id="g_dir" placeholder="boşsa depo kökü"></label>
     <label>Dal<input type="text" id="g_branch" placeholder="main"></label>
     <label>Erişim anahtarı (token)<input type="password" id="g_token" placeholder="github_pat_..."></label>
   </div>
@@ -162,7 +163,9 @@ textarea{background:var(--card);color:var(--tx);border:1px solid var(--bd);borde
 const $=s=>document.querySelector(s), a=$('#audio');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const guess=()=>{const h=location.hostname;return h.endsWith('.github.io')?{owner:h.split('.')[0],repo:location.pathname.split('/')[1]||h,branch:'main'}:{branch:'main'}};
+const guess=()=>{const h=location.hostname;if(!h.endsWith('.github.io'))return{branch:'main'};
+  const seg=location.pathname.split('/').filter(Boolean),repo=seg[0]||h;let rest=seg.slice(1);if(rest.length&&rest[rest.length-1].includes('.'))rest.pop();
+  return{owner:h.split('.')[0],repo,dir:rest.join('/'),branch:'main'}};
 const cfg={...guess(),...store.get('gh',{})};
 let lib={tracks:[]},view=[],queue=[],curId=null,cat='Tümü',q='',shuf=false,rp=0,resume=false;
 const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
@@ -263,7 +266,7 @@ async function popOut(){
 $('#win').onclick=popOut;
 
 /* ---------- GitHub yönetimi ---------- */
-const api=(path,o={})=>fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}`,{...o,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
+const api=(path,o={})=>fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.dir?cfg.dir.replace(/^\/|\/$/g,'')+'/':''}${path}`,{...o,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
 const dec=c=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c.replace(/\n/g,'')),x=>x.charCodeAt(0))));
 const enc=s=>{let b='';new TextEncoder().encode(s).forEach(x=>b+=String.fromCharCode(x));return btoa(b)};
 const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
@@ -277,7 +280,7 @@ async function mutate(fn,msg){
   if(!w.ok)throw await fail(w);
   lib=l;render();
 }
-['owner','repo','branch','token'].forEach(k=>{const i=$('#g_'+k);i.value=cfg[k]||'';i.onchange=()=>{cfg[k]=i.value.trim();store.set('gh',cfg);render()}});
+['owner','repo','dir','branch','token'].forEach(k=>{const i=$('#g_'+k);i.value=cfg[k]||'';i.onchange=()=>{cfg[k]=i.value.trim();store.set('gh',cfg);render()}});
 $('#adm').onclick=()=>$('#dlg').showModal();$('#close').onclick=()=>$('#dlg').close();
 const st=(m,bad)=>{$('#st').textContent=m;$('#st').style.color=bad?'#c0392b':'var(--ac)'};
 $('#up').onclick=async()=>{
