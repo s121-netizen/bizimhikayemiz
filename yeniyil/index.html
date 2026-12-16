@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anı Yolu</title>
+<meta name="claude:search" content="Sevgililer için pixel tarzı anı oyunu. İki karakter yol boyunca yürüyüp 12 ayın sandığını bulur, takvimden bir güne fotoğraf ve not ekler. Couple memory game with a monthly calendar.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2b2142;--paper:#fff6f0;--rose:#e8557f;--soft:#f3dfe4;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#2d2446;--ink:#fbeaf0;--soft:#473a66;color-scheme:dark}}
+:root[data-theme=dark]{--paper:#2d2446;--ink:#fbeaf0;--soft:#473a66;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+canvas,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--paper);color:var(--ink);font:500 16px Nunito,system-ui,sans-serif;position:relative}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+button,input,textarea{font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:8px 14px}
+button{cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.hud{position:absolute}
+#names{left:12px;top:12px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);padding:8px 14px}#month{left:12px;top:64px}
+#prev,#next{width:56px;height:52px;font-size:26px;padding:0}
+#prev{left:12px;bottom:18px}#next{right:12px;bottom:18px}
+dialog{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:20px;width:min(380px,calc(100vw - 20px));max-width:none;max-height:90vh;max-height:90dvh;padding:16px;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#1a1230aa}
+h2{margin:0;font-size:24px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.grid span{font-size:13px;font-weight:800;padding-bottom:4px}
+.grid button{min-width:0;aspect-ratio:1;padding:0;box-shadow:none;border:0;background:var(--soft);border-radius:10px}
+.grid button:disabled{opacity:.6;cursor:default}
+.grid button.has{background:var(--rose);color:#fff;font-weight:800}
+img{max-width:100%;max-height:45vh;display:block;margin:0 auto 10px;border-radius:14px}
+textarea,input{width:100%;margin-bottom:10px}
+p{line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Harita: yürümek için dokun"></canvas>
+<div class="hud" id="names"></div>
+<button class="hud" id="month"></button>
+<button class="hud" id="prev" aria-label="Önceki ay">‹</button>
+<button class="hud" id="next" aria-label="Sonraki ay">›</button>
+<dialog id="d"></dialog>
+<script>
+// AÇIKLAMALAR: "ay.gün": "yazı"  (ay adları: ocak subat mart nisan mayis haziran temmuz agustos eylul ekim kasim aralik)
+const NOTLAR={
+ "ocak.1":"Buraya o günün açıklamasını yaz.",
+};
+const YIL=2026;
+const DOSYA="ocak subat mart nisan mayis haziran temmuz agustos eylul ekim kasim aralik".split(" ");
+const UZANTI=["jpg","jpeg","png","JPG","JPEG","PNG","webp"];
+const AY="Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split(" ");
+const $=id=>document.getElementById(id);
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+const names=["Atakan","Kevser"];let found=load("bulunan",[]);
+// resimler/ay.gün.uzantı dosyasını arar; yoksa null döner
+const cache={};
+const photo=k=>cache[k]??=new Promise(done=>{let n=0;const im=new Image();im.onload=()=>done(im.src);im.onerror=()=>{n<UZANTI.length?im.src=`resimler/${k}.${UZANTI[n++]}`:done(null)};im.onerror()});
+const c=$("c"),g=c.getContext("2d"),GAP=260,END=GAP*12;
+let W,H,S;
+function size(){const q=devicePixelRatio||1;S=Math.max(1.6,Math.min(innerHeight/300,c.clientWidth/220));W=c.clientWidth/S;H=c.clientHeight/S;c.width=c.clientWidth*q;c.height=c.clientHeight*q;g.setTransform(S*q,0,0,S*q,0,0)}
+addEventListener("resize",size);size();
+const road=x=>H*.62+Math.sin(x/95)*22;
+const spot=i=>({x:i*GAP+130,y:road(i*GAP+130)-38});
+const me={x:60,y:road(60)};let goal={...me},open=-1,cam=0,t=0;
+const R=(x,y,w,h,col,r=0)=>{g.fillStyle=col;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+const O=(x,y,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()};
+const box=(x,y,w,h,col,r=3)=>{R(x,y,w,h,col,r);g.strokeStyle="#4a3358";g.lineWidth=1;g.stroke()};
+// zemin, koyu zemin, yaprak, süs: kış, ilkbahar, yaz, sonbahar
+const SEA=[["#dfe8f2","#c6d5e8","#8fb0b8","#fff"],["#9cc98a","#86b879","#e99ab4","#fff0a8"],["#b9c66a","#a5b456","#3f8f62","#ff6f61"],["#c9a86a","#b69358","#d96c3b","#f2c14e"]];
+const season=i=>SEA[Math.floor(((i+1)%12)/3)];
+const rnd=n=>{const v=Math.sin(n*127.1)*43758.5;return v-Math.floor(v)};
+
+function person(x,y,shirt,hair,long,step){
+ O(x,y+1,9,2.5,"#0003");
+ box(x-5,y-8,4,8-step,"#4a5578",2);box(x+1,y-8,4,8,"#4a5578",2);
+ if(long)box(x-10,y-30,20,23,hair,9);
+ box(x-7,y-18,14,12,shirt,5);
+ if(long){
+  const P=(col,...p)=>{g.fillStyle=col;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(x+p[i],y+p[i+1]);g.closePath();g.fill();g.strokeStyle="#4a3358";g.lineWidth=.6;g.stroke()};
+  P("#17141f",-1.3,-16,1.3,-16,2.4,-9,0,-6.5,-2.4,-9);
+  P("#fff",-5,-17,-.5,-16,-3,-13);P("#fff",5,-17,.5,-16,3,-13);
+ }else{
+  // sweatshirt: kalp baskı ve K harfi
+  g.save();g.translate(x,y-15);g.scale(.8,.8);heart(0,0,"#e8557f");g.restore();
+  g.fillStyle="#fff";g.font="800 5px Nunito,sans-serif";g.textAlign="center";g.fillText("K",x,y-10);
+  R(x-7,y-8,14,2,"#ffffff33",1);
+ }
+ box(x-9,y-33,18,17,"#ffd9bf",8);
+ box(x-10,y-36,20,10,hair,7);
+ for(const s of [-4,4]){O(x+s,y-23,1.6,2.1,"#3a2745");O(x+s+.5,y-24,.6,.6,"#fff");O(x+s*1.6,y-20,1.8,1,"#f08aa088")}
+ g.strokeStyle="#8a4a55";g.lineWidth=.8;g.beginPath();g.arc(x,y-20.5,2,.3,2.8);g.stroke();
+}
+function heart(x,y,col){g.beginPath();g.moveTo(x,y+9);g.bezierCurveTo(x-11,y+2,x-4,y-5,x,y+1);g.bezierCurveTo(x+4,y-5,x+11,y+2,x,y+9);g.fillStyle=col;g.fill();g.strokeStyle="#4a3358";g.lineWidth=1;g.stroke()}
+function label(s,x,y){g.font="800 9px Nunito,sans-serif";g.textAlign="center";g.lineJoin="round";g.lineWidth=3;g.strokeStyle="#4a3358";g.strokeText(s,x,y);g.fillStyle="#fff6f0";g.fillText(s,x,y)}
+
+// ay süslemeleri (x,y = sandığın konumu)
+const line=(col,w,...p)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()};
+const disc=(x,y,r,col)=>{O(x,y,r+1,r+1,"#4a3358");O(x,y,r,r,col)};
+const half=(x,y,r,a,b,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,a,b);g.fill()};
+// açıktan koyuya geçiş: objelere hacim verir
+const G=(x,y,w,h,a,b)=>{const q=g.createLinearGradient(x,y,x+w,y+h);q.addColorStop(0,a);q.addColorStop(1,b);return q};
+const block=(x,y,w,h,a,b,r=2)=>box(x,y,w,h,G(x,y,w,h,a,b),r);
+const ball=(x,y,rx,ry,a,b)=>{O(x,y,rx+.7,ry+.7,"#4a3358");O(x,y,rx,ry,G(x-rx,y-ry,rx*2,ry*2,a,b))};
+const DECO={
+ 0:(x,y)=>{const a=x-40; // dövüş oyunu atari makinesi
+  block(a-14,y-38,28,42,"#7a3040","#35121e",4);block(a-11,y-35,22,7,"#ffd75e","#d9822b");label("VS",a,y-29.5);
+  block(a-11,y-26,22,15,"#3b3f70","#14142a");for(const [d,c] of [[-5,"#6fd0e8"],[5,"#ff8a5c"]]){O(a+d,y-21,2,2,c);line(c,2,a+d,y-19,a+d,y-15);line(c,1.3,a+d-2,y-13,a+d,y-15,a+d+2,y-13);line(c,1.3,a+d,y-18,a+d*.3,y-18)}
+  block(a-13,y-9,26,7,"#b8b2c8","#6d6684");line("#222",1.5,a-6,y-6,a-6,y-10);ball(a-6,y-11,2.2,2.2,"#ff8080","#a01830");ball(a+3,y-5.5,1.8,1.5,"#ffe680","#d99000");ball(a+8,y-5.5,1.8,1.5,"#9fe0ff","#2070b0")},
+ 1:(x,y)=>{const a=x-36,b=y-14;ball(a,b,16,16,"#fff","#c9c6d6");half(a,b,16,Math.PI/2,Math.PI*1.5,"#211c2e");O(a,b-8,8,8,"#211c2e");O(a,b+8,8,8,"#f4f2fa");O(a,b-8,2.5,2.5,"#fff");O(a,b+8,2.5,2.5,"#211c2e");O(a-5,b-9,2,4,"#fff3")},
+ 2:(x,y)=>{block(x-64,y-32,52,20,"#d9a878","#9a6842",4);block(x-61,y-29,46,14,"#fffaf2","#f1dfd0");g.fillStyle="#b52a5a";g.font="800 9px Nunito,sans-serif";g.textAlign="center";g.fillText("03 Mart <3",x-38,y-19);block(x-40,y-12,4,18,"#a97550","#6a4330",1);
+  const a=x+36,b=y-8;line("#b88714",1.2,a-12,b-26,a-6,b-15,a,b-10,a+6,b-15,a+12,b-26);for(const d of [1,-1]){line("#8a640c",3,a,b-10*d,a+9,b+5*d,a-9,b+5*d,a,b-10*d);line("#ffdc66",1.6,a,b-10*d,a+9,b+5*d,a-9,b+5*d,a,b-10*d)}O(a-3,b-5,1,1,"#fff")},
+ 3:(x,y)=>{const C=[["#ff8a80","#b8302c"],["#ffe38a","#d99a1c"],["#8cc6ff","#2a68a8"],["#a5e8a0","#3d8c3c"]];
+  C.forEach(([a,b],i)=>{const p=x-52+(i%2)*6,q=y-6-i*9;for(const d of [3,11,19])block(p+d,q-3,5,4,a,b,1);block(p,q,27,9,a,b,1)});
+  for(const d of [3,11])block(x+25+d,y-11,5,4,...C[2],1);block(x+25,y-8,19,11,...C[2],1)},
+ 4:(x,y)=>{[["#ffe38a","#d9a21c"],["#ff9ebc","#c8446c"]].forEach(([c,d],i)=>{const b=y-5-i*11;g.lineWidth=4;g.strokeStyle=G(x-56,b-6,34,12,c,d);g.beginPath();g.ellipse(x-39,b,17,6,0,0,7);g.stroke();ball(x-39,b+6,5,5,"#fff3a8","#f0b820");O(x-40.8,b+5,.8,1,"#222");O(x-37.2,b+5,.8,1,"#222");line("#222",.8,x-42,b+7.5,x-39,b+9,x-36,b+7.5)});
+  g.save();g.translate(x+40,y-9);g.rotate(-.5);block(-18,-6,36,12,"#ffc9d8","#e98ba8",6);block(-6,-6,12,12,"#fff0f4","#f6c9d6",1);for(const d of [-13,-10,10,13])for(const e of [-2,2])O(d,e,.6,.6,"#a8506a");g.scale(.6,.6);heart(0,-4,"#e8557f");g.restore()},
+ 9:(x,y)=>{block(x-52,y-36,3,42,"#ddd","#777",1);ball(x-50.5,y-37,2.5,2.5,"#ffe38a","#b8860b");for(let i=0;i<5;i++)for(let j=0;j<4;j++)R(x-49+i*6,y-35+j*5+Math.sin(i+t/15)*1.5,6.3,5,(i+j)%2?"#222":"#fff");
+  for(let i=0;i<3;i++){const q=y-i*9;ball(x+38,q,14,6,"#55535f","#15141a");ball(x+38,q-1.5,6,2.2,"#eee","#777");O(x+38,q-1.5,2.5,1,"#222")}},
+ 10:(x,y)=>{const a=x-40;block(a-3,y-44,6,28,"#9a6b48","#5a3828",1);block(a-4,y-51,8,9,"#6a4636","#3a241c");ball(a,y-13,9,9,"#f7b766","#a85a22");ball(a,y-2,12,11,"#f7b766","#a85a22");O(a,y-8,9,7,"#d88a40");ball(a,y-8,3.5,3.5,"#3a241c","#6a4636");block(a-5,y+1,10,3,"#6a4636","#3a241c",1);for(const d of [-1.5,0,1.5])line("#fff",.4,a+d,y-46,a+d,y+2);
+  block(x+22,y-8,36,17,"#7d68bd","#3a2c63",5);block(x+45,y-5,8,11,"#fff","#aaa4bd",4);line("#555",.8,x+49,y-5,x+49,y-1);
+  block(x+27,y-28,12,19,"#fff","#cfcbe0",4);R(x+27,y-22,12,7,G(x+27,y-22,12,0,"#ff9ebc","#c8446c"));block(x+30,y-32,6,4,"#ff8a80","#b8302c",1)}
+};
+function draw(){
+ cam=Math.max(0,Math.min(END-W,me.x-W/2));
+ const bg=g.createLinearGradient(-cam,0,END-cam,0);
+ for(let i=0;i<12;i++)bg.addColorStop((i+.5)/12,season(i)[0]);
+ R(0,0,W,H,bg);
+ for(let n=Math.floor(cam/18)-1;n<(cam+W)/18+1;n++)for(let m=0;m<H/22;m++){
+  const r=rnd(n*31+m*7),x=n*18+rnd(n+m*3)*16-cam,y=m*22+rnd(n*5+m)*18,s=season(Math.max(0,Math.min(11,Math.floor((x+cam)/GAP))));
+  if(r<.12)O(x,y,9,3.5,s[1]+"99");
+  else if(r>.93){for(let a=0;a<5;a++)O(x+Math.cos(a*1.26)*2.2,y+Math.sin(a*1.26)*2.2,1.6,1.6,s[3]);O(x,y,1.3,1.3,"#ffcf5c")}
+  else if(r>.82){g.strokeStyle=s[1];g.lineWidth=1.2;g.beginPath();g.moveTo(x-3,y-4);g.lineTo(x,y);g.lineTo(x,y-6);g.moveTo(x,y);g.lineTo(x+3,y-4);g.stroke()}
+ }
+ g.lineCap=g.lineJoin="round";
+ for(const [w,col] of [[28,"#b48f70"],[24,"#e8c9a0"],[12,"#efd5ae"]]){
+  g.beginPath();for(let x=-20;x<W+24;x+=4)g.lineTo(x,road(x+cam));
+  g.lineWidth=w;g.strokeStyle=col;g.stroke();
+ }
+ for(let n=Math.floor(cam/46)-1;n<(cam+W)/46+1;n++)for(const top of [1,0]){
+  const x=n*46+rnd(n+top)*20,i=Math.max(0,Math.min(11,Math.floor(x/GAP))),s=season(i);
+  const y=top?30+rnd(n*3)*(H*.62-110):Math.min(H-6,road(x)+48+rnd(n*7)*50);
+  if(top&&Math.abs(x-spot(i).x)<68)continue;
+  const tx=x-cam;
+  O(tx,y,17,4,"#0002");box(tx-3,y-18,6,18,"#8a5f48",2);
+  for(const [a,b,r] of [[-9,-22,11],[9,-22,11],[0,-33,14]]){O(tx+a,y+b,r+1,r+1,"#4a335899");O(tx+a,y+b,r,r,s[2])}
+  O(tx-5,y-38,6,4,"#fff4");O(tx+5,y-21,9,5,"#0001");
+ }
+ for(let i=0;i<12;i++){
+  const p=spot(i),x=p.x-cam,got=found.includes(i);
+  if(x<-70||x>W+70)continue;
+  O(x,p.y+3,18,4,"#0003");
+  box(x-14,p.y-20,28,12,got?"#ffe38a":"#c47b58",6);box(x-14,p.y-11,28,14,"#a5624a");
+  R(x-9,p.y-19,4,21,"#f2c14e",1);R(x+5,p.y-19,4,21,"#f2c14e",1);box(x-3,p.y-13,6,7,"#ffe38a",2);
+  heart(x,p.y-35+Math.sin(t/20+i)*2,got?"#e8557f":"#fff6f0");
+  if(DECO[i]){g.save();g.translate(0,-42);g.shadowColor="#2b214255";g.shadowBlur=6;g.shadowOffsetY=4;DECO[i](x,p.y);g.restore()}
+  label(AY[i],x,p.y+13);
+ }
+ const moving=Math.hypot(goal.x-me.x,goal.y-me.y)>1,step=moving&&t%16<8?3:0;
+ person(me.x-cam-11,me.y,"#34304a","#4a3138",false,step);
+ person(me.x-cam+11,me.y+2,"#f4f6ff","#9a5a3c",true,moving?3-step:0);
+ label(names[0],me.x-cam-17,me.y-40);label(names[1],me.x-cam+17,me.y-38);
+}
+function tick(){
+ t++;
+ const dx=goal.x-me.x,dy=goal.y-me.y,d=Math.hypot(dx,dy),v=Math.min(2.2,d);
+ if(d>.5){me.x+=dx/d*v;me.y+=dy/d*v}
+ else if(open>=0){const i=open;open=-1;calendar(i)}
+ draw();hud();requestAnimationFrame(tick);
+}
+const cur=()=>Math.max(0,Math.min(11,Math.floor(me.x/GAP)));
+let shown="";
+function hud(){
+ const s=AY[cur()]+" · "+found.length+"/12 bulundu";if(s!==shown)$("month").textContent=shown=s;
+}
+function go(i){i=Math.max(0,Math.min(11,i));const p=spot(i);goal={x:p.x,y:p.y+32};open=-1}
+$("prev").onclick=()=>go(cur()-1);$("next").onclick=()=>go(cur()+1);
+c.onpointerdown=e=>{
+ const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/S+cam,y=(e.clientY-r.top)/S;
+ open=-1;goal={x:Math.max(14,Math.min(END-14,x)),y:Math.max(30,Math.min(H-8,y))};
+ for(let i=0;i<12;i++){const p=spot(i);if(Math.abs(x-p.x)<22&&y>p.y-34&&y<p.y+16){go(i);open=i}}
+};
+addEventListener("keydown",e=>{
+ if($("d").open||e.target.tagName==="BUTTON"&&(e.key==="Enter"||e.key===" "))return;
+ const m={ArrowLeft:[-30,0],ArrowRight:[30,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[e.key];
+ if(m)goal={x:Math.max(14,Math.min(END-14,me.x+m[0])),y:Math.max(30,Math.min(H-8,me.y+m[1]))};
+ if(e.key==="Enter")for(let i=0;i<12;i++){const p=spot(i);if(Math.hypot(me.x-p.x,me.y-p.y)<50)calendar(i)}
+});
+
+const d=$("d");
+function el(tag,text,props){const e=document.createElement(tag);if(text)e.textContent=text;Object.assign(e,props);return e}
+function show(title,back,...body){
+ const top=el("div","",{className:"top"});
+ top.append(el("h2",title),el("button",back?"Takvime dön":"Kapat",{onclick:back||(()=>d.close())}));
+ d.replaceChildren(top,...body);if(!d.open)d.showModal();
+}
+function calendar(i){
+ goal={x:me.x,y:me.y};
+ if(!found.includes(i)){found.push(i);save("bulunan",found)}
+ const grid=el("div","",{className:"grid"});
+ "Pt Sa Ça Pe Cu Ct Pz".split(" ").forEach(x=>grid.append(el("span",x)));
+ for(let e=(new Date(YIL,i,1).getDay()+6)%7;e>0;e--)grid.append(el("span"));
+ for(let n=1;n<=new Date(YIL,i+1,0).getDate();n++){
+  const k=DOSYA[i]+"."+n,b=el("button",n,{disabled:true,onclick:()=>view(i,n)});
+  const mark=()=>{b.className="has";b.disabled=false;b.ariaLabel=n+" "+AY[i]+", anı var"};
+  if(NOTLAR[k])mark();else photo(k).then(src=>src&&mark());
+  grid.append(b);
+ }
+ show(AY[i]+" "+YIL,null,grid,el("p","Pembe günlere dokun 💌"));
+}
+async function view(i,n){
+ const k=DOSYA[i]+"."+n,src=await photo(k),body=[];
+ if(src)body.push(el("img","",{src,alt:n+" "+AY[i]+" fotoğrafı"}));
+ if(NOTLAR[k])body.push(el("p",NOTLAR[k]));
+ show(n+" "+AY[i],()=>calendar(i),...body);
+}
+$("names").textContent=names[0]+" ♥ "+names[1];tick();
+</script>
+</body>
+</html>
