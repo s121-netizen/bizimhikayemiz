@@ -1,0 +1,48 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kertenkele Bulmacası</title>
+<meta name="claude:search" content="Ortasında fotoğraf alanı olan, sevgiliye özel Türkçe çengel bulmaca. Sorular okunur, harfler kutulara yazılır ve cevaplar kontrol edilir.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#b9bcc4;--paper:#fbfaf7;--ink:#3a3c45;--cell:#fff;--line:#8c8f9a;--hi:#ffe27a;--ok:#c5e5ba;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1f2127;--paper:#2d3038;--ink:#f1f0ec;--cell:#3c404a;--line:#8c8f9a;--hi:#7d6818;--ok:#35603a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1f2127;--paper:#2d3038;--ink:#f1f0ec;--cell:#3c404a;--line:#8c8f9a;--hi:#7d6818;--ok:#35603a;color-scheme:dark}
+body{margin:0;background:var(--bg) radial-gradient(#fff5 2px,transparent 3px) 0 0/28px 28px;color:var(--ink);font:500 16px/1.4 Nunito,system-ui,sans-serif;padding:24px 8px}
+main{max-width:620px;margin:auto;background:var(--paper);padding:20px 10px;border-radius:24px 24px 6px 6px;box-shadow:0 12px 30px #0003}
+h1{text-align:center;font:700 2.7rem/1.1 Caveat,cursive;margin:0 0 18px}
+h1::before,h1::after{content:"🌼";font-size:1.5rem;margin:0 8px}
+#g{display:grid;gap:2px}
+.k{position:relative;aspect-ratio:1;background:var(--cell);border:1.5px solid var(--line);border-radius:5px}
+.k input{width:100%;height:100%;border:0;padding:0;text-align:center;background:none;color:inherit;font:800 min(3.4vw,20px) Nunito,system-ui}
+.k small{position:absolute;left:1px;top:0;font-size:8px;line-height:1;pointer-events:none}
+.on{background:var(--hi)}.ok{background:var(--ok)}
+#foto{display:flex;align-items:center;justify-content:center;font-size:2.5rem;background:var(--cell);border:5px solid var(--cell);outline:3px dashed var(--line);border-radius:50%;overflow:hidden;margin:6px;box-shadow:0 6px 18px #0004}
+#foto img{width:100%;height:100%;object-fit:cover}
+ul{padding:0 6px}h3{font:700 1.8rem Caveat,cursive;margin:18px 0 4px;border-bottom:2px dashed var(--line)}
+li{list-style:none;padding:8px;cursor:pointer;border-radius:10px}
+#m{text-align:center;font:700 1.9rem Caveat,cursive;min-height:1.4em}
+*{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+input,li,.k{outline:none;-webkit-touch-callout:none;touch-action:manipulation}
+input{-webkit-appearance:none;appearance:none;border-radius:0;caret-color:transparent}
+input::selection{background:transparent;color:inherit}li{-webkit-user-select:none;user-select:none}
+.k:focus-within{border:2.5px solid var(--ink)}.k{min-width:0}.k input{min-width:0}
+#g{grid-auto-rows:auto}
+@media(max-width:480px){body{padding:8px 2px}main{padding:14px 4px;border-radius:14px}h1{font-size:2.1rem}#g{gap:1px}.k{border-width:1px;border-radius:3px}.k input{font-size:clamp(13px,4.4vw,18px)}.k small{font-size:7px}#foto{margin:2px;border-width:3px}}
+</style><main><h1>Kertenkele Bulmacası</h1><div id="g"></div><p id="m" role="status"></p><ul id="s"></ul></main>
+<script>
+const D=[{"w": "MOTIVE", "q": "Kulaklığından eksik olmayan rapçi", "r": 3, "c": 8, "v": 0, "n": 7}, {"w": "SARMA", "q": "Tencerede dizi dizi, favori yemeğin", "r": 0, "c": 8, "v": 1, "n": 2}, {"w": "PAPATYA", "q": "“Seviyor, sevmiyor” çiçeğin", "r": 1, "c": 5, "v": 0, "n": 4}, {"w": "ÖLEİSTE", "q": "Dilinden düşmeyen laf (bitişik yaz)", "r": 1, "c": 13, "v": 1, "n": 5}, {"w": "KEDİ", "q": "Miyavlayan favorin", "r": 7, "c": 12, "v": 0, "n": 9}, {"w": "BALIK", "q": "Burcun", "r": 0, "c": 11, "v": 1, "n": 3}, {"w": "İŞLETME", "q": "Bölümün", "r": 7, "c": 15, "v": 1, "n": 10}, {"w": "KERTENKELE", "q": "Sana taktığım lakap", "r": 7, "c": 12, "v": 1, "n": 9}, {"w": "BAKLAVA", "q": "Şerbetli, kat kat tatlı aşkın", "r": 4, "c": 2, "v": 0, "n": 8}, {"w": "GRİ", "q": "Siyahla beyazın ortası, senin rengin", "r": 9, "c": 11, "v": 0, "n": 11}, {"w": "CARS", "q": "Şimşek McQueen’in filmi (İngilizce adı)", "r": 3, "c": 3, "v": 1, "n": 6}, {"w": "ŞALGAM", "q": "Acılı mı acısız mı? Favori içeceğin", "r": 0, "c": 6, "v": 1, "n": 1}],R0=0,C0=2,cols=14,g=document.getElementById('g'),s=document.getElementById('s'),K={};
+g.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+const norm=x=>x.toLocaleUpperCase('tr').replace(/İ/g,'I');
+let cur;
+D.sort((a,b)=>a.v-b.v||a.n-b.n).forEach(d=>{d.k=[...d.w].map((ch,i)=>{const r=d.r+d.v*i-R0,c=d.c+(1-d.v)*i-C0,key=r+','+c;
+if(!K[key]){const e=document.createElement('div');e.className='k';e.style.gridArea=`${r+1}/${c+1}`;const p=document.createElement('input');p.autocomplete='off';p.spellcheck=false;p.setAttribute('autocorrect','off');p.setAttribute('autocapitalize','characters');p.ariaLabel='harf';e.append(p);g.append(e);K[key]={e,p,ch,w:[]}}
+const o=K[key];o.w.push(d);if(!i&&!o.e.querySelector('small'))o.e.insertAdjacentHTML('beforeend',`<small>${d.n}</small>`);return o});
+if(!s.querySelector('[data-v="'+d.v+'"]'))s.insertAdjacentHTML('beforeend',`<h3 data-v="${d.v}">${d.v?'Yukarıdan aşağıya':'Soldan sağa'}</h3>`);
+const l=document.createElement('li');l.textContent=`${d.n}. ${d.q} (${d.w.length})`;l.tabIndex=0;d.l=l;l.onclick=()=>{pick(d);d.k[0].p.focus()};s.append(l)});
+function pick(d){cur=d;D.forEach(x=>x.l.classList.toggle('on',x==d));Object.values(K).forEach(o=>o.e.classList.toggle('on',d.k.includes(o)))}
+function check(){D.forEach(d=>d.ok=d.k.every(o=>norm(o.p.value)==norm(o.ch)));Object.values(K).forEach(o=>o.e.classList.toggle('ok',o.w.some(d=>d.ok)));
+document.getElementById('m').textContent=D.every(d=>d.ok)?'Hepsini bildin kertenkelem! Seni çok seviyorum ❤️':''}
+Object.values(K).forEach(o=>{o.p.onfocus=()=>{o.p.select();if(!cur||!cur.k.includes(o))pick(o.w[0])};
+o.p.onclick=()=>{if(o.w.length>1&&o.last)pick(o.w.find(d=>d!=cur)||cur);o.last=1};o.p.onblur=()=>o.last=0;
+o.p.oninput=()=>{o.p.value=[...o.p.value].pop()?.toLocaleUpperCase('tr')||'';check();if(o.p.value){const n=cur.k[cur.k.indexOf(o)+1];n&&n.p.focus()}};
+o.p.onkeydown=e=>{if(e.key=='Backspace'&&!o.p.value){const n=cur.k[cur.k.indexOf(o)-1];if(n){e.preventDefault();n.p.value='';n.p.focus();check()}}}});
+const f=document.createElement('div');f.id='foto';f.textContent='🦎';const im=new Image();im.alt='Sevgilimin fotoğrafı';im.onload=()=>f.replaceChildren(im);im.src='orta.jpg';f.style.gridArea=`${7-R0}/${7-C0}/span 5/span 5`;g.append(f);
+</script>
