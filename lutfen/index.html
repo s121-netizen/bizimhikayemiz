@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kevser</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
+canvas{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+#hint{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));text-align:center;color:#e8a7b4;font:italic 17px Georgia,serif;pointer-events:none;opacity:0;transition:opacity .6s}
+button{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;background:#000;color:#e8a7b4;border:1px solid #6b2a3a;border-radius:20px;padding:8px 16px;font:italic 15px Georgia,serif;cursor:pointer;display:none}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Kevser harflerinden papatya buketi. Benimle evlenir misin?"></canvas>
+<div id="hint"></div>
+<button id="again">Geri dön</button>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),again=document.getElementById('again');
+let W,H;
+function size(){const d=Math.min(devicePixelRatio||1,1.75);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+
+const NAME='Kevser';
+const COL=['#5e0618','#8f0c26','#c4153a','#ee3b5c','#ff8a9d','#2f6b3a','#4f9a57','#ffd9df','#ffffff','#cfd3e0','#ffc61a','#e8920a'];
+const glyph={};
+COL.forEach((c,i)=>[...'Kevsr'].forEach(ch=>{
+  const g=document.createElement('canvas');g.width=g.height=64;
+  const q=g.getContext('2d');q.font='bold 52px Georgia,serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle=c;q.fillText(ch,32,34);
+  glyph[ch+i]=g;
+}));
+
+const clamp=v=>Math.max(0,Math.min(1,v));
+const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const norm=v=>{const l=Math.hypot(...v);return v.map(n=>n/l)};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+
+/* Papatya: sarı göbek ve beyaz yapraklar, hepsi "Kevser" harfleri */
+function daisy(center,dir,R,petals,gap,delay,layers){
+  const d=norm(dir),a=norm(cross([0,1,0],d)),b=cross(d,a),pts=[];
+  let n=0;
+  const at=(u,v,h)=>[0,1,2].map(i=>a[i]*u+b[i]*v+d[i]*h);
+  const add=(row,col,s)=>{
+    if(row.length>1&&row[row.length-1][0]<row[0][0])row.reverse();
+    row.forEach(p=>pts.push({c:center,p,ch:NAME[n++%6],col:col,s,delay}));
+  };
+  for(let l=0;l<layers;l++)for(let k=0;k<petals;k++){
+    const th=(k+l*.5)/petals*Math.PI*2,c=Math.cos(th),q=Math.sin(th);
+    for(let lane=-1;lane<=1;lane++){
+      const row=[];
+      for(let r=R*.34;r<=R;r+=gap){
+        const w=Math.sin(Math.PI*(r/R-.2)/.95)*R*2.5/petals,o=lane*w;
+        row.push(at(c*r-q*o,q*r+c*o,R*.18*(r/R)**2-l*R*.12));
+      }
+      add(row,l?9:8,gap*1.15);
+    }
+  }
+  const rc=R*.27,g=gap*.85;
+  for(let v=-rc;v<=rc;v+=g){
+    const row=[];
+    for(let u=-rc;u<=rc;u+=g)if(u*u+v*v<=rc*rc*1.1)row.push(at(u,v,R*.2*(1-(u*u+v*v)/(rc*rc*2))));
+    add(row,Math.hypot(v,0)>rc*.6?11:10,g*1.2);
+  }
+  return pts;
+}
+
+/* Kalp eğrisi, eşit aralıklı noktalar */
+function heartPath(n){
+  const raw=[],len=[0];
+  for(let i=0;i<=600;i++){
+    const t=i/600*Math.PI*2;
+    raw.push([16*Math.sin(t)**3,13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)+2.5]);
+    if(i)len.push(len[i-1]+Math.hypot(raw[i][0]-raw[i-1][0],raw[i][1]-raw[i-1][1]));
+  }
+  const out=[];let j=0;
+  for(let i=0;i<n;i++){while(len[j]<i/n*len[600])j++;out.push(raw[j])}
+  return out;
+}
+
+/* Buket */
+const HZ=-95,bouquet=[];
+const spots=[[0,185],[135,130],[180,-10],[105,-135],[-105,-135],[-180,-10],[-135,130],[0,-165]];
+spots.forEach(([px,py],i)=>{
+  bouquet.push(...daisy([px,py,(i%2)*25-10],[px/420,py/420+.1,-1],90,13,9,i*.16,2));
+});
+/* sap ve yapraklar */
+spots.forEach(([px,py],i)=>{
+  for(let k=0;k<34;k++){
+    const t=k/33;
+    bouquet.push({c:[0,0,0],p:[lerp(px*.7,(i-3.5)*-9,t),lerp(py-35,-390,t),lerp(35,0,t)],ch:NAME[k%6],col:5,s:12,delay:.2});
+  }
+});
+[[-200,95],[200,85],[-140,-215],[140,-215],[60,245],[-70,240]].forEach(([px,py])=>{
+  const ang=Math.atan2(py,px);
+  for(let r=-5;r<=5;r++){
+    const w=Math.round(4*Math.cos(r/11*Math.PI));
+    for(let j=-w;j<=w;j++)
+      bouquet.push({c:[px,py,35],p:[Math.cos(ang)*r*10-Math.sin(ang)*j*9,Math.sin(ang)*r*10+Math.cos(ang)*j*9,0],ch:NAME[(r+j+36)%6],col:j?5:6,s:11,delay:.5});
+  }
+});
+/* ortadaki kalp: iç içe "Kevser" halkaları */
+[[4.8,104,3],[3.9,84,4],[3,64,2],[2.1,46,7]].forEach(([sc,n,col])=>{
+  heartPath(n).forEach(([hx,hy],i)=>bouquet.push({c:[0,0,HZ],p:[hx*sc,hy*sc,0],ch:NAME[i%6],col,s:sc*2.6,delay:1.2,heart:1}));
+});
+
+/* İçerideki gül kalbi */
+const inner=[];
+[[17,30,21],[20.6,36,15]].forEach(([sc,n,R],ring)=>{
+  heartPath(n).forEach(([hx,hy],i)=>{
+    inner.push(...daisy([hx*sc,hy*sc,ring*30],[hx/80,hy/80,-1],R*1.6,10,6,ring*.5+i/n*2,1));
+  });
+});
+
+const start=performance.now();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch=matchMedia('(pointer: coarse)').matches;
+const hint=document.getElementById('hint');
+hint.textContent=touch?'İki parmağını açarak yaklaş':'Fare tekerleğiyle yaklaş';
+
+/* Yakınlaştırma yalnızca kullanıcıdan gelir: 0 uzak, 1 kalbin içi */
+let goal=0,zoomNow=0,inside=0;
+function zoomBy(v){
+  if(inside){if(v<-.01)leave();return}
+  goal=clamp(goal+v);
+}
+function leave(){inside=0;goal=zoomNow=.5;again.style.display='none'}
+again.onclick=leave;
+const fingers=new Map();
+const spread=()=>{const [p,q]=[...fingers.values()];return Math.hypot(p.x-q.x,p.y-q.y)};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})};
+cv.onpointermove=e=>{
+  const p=fingers.get(e.pointerId);if(!p)return;
+  const old=fingers.size===2?spread():0,oy=p.y;
+  p.x=e.clientX;p.y=e.clientY;
+  if(fingers.size===2)zoomBy((spread()-old)/Math.min(W,H)*.9);
+  else if(fingers.size===1)zoomBy((oy-p.y)/H*.9);
+};
+cv.onpointerup=cv.onpointercancel=e=>fingers.delete(e.pointerId);
+addEventListener('wheel',e=>{e.preventDefault();zoomBy(-e.deltaY*(e.ctrlKey?.008:.0007))},{passive:false});
+addEventListener('keydown',e=>{if(e.key==='+'||e.key==='ArrowUp')zoomBy(.08);if(e.key==='-'||e.key==='ArrowDown')zoomBy(-.08)});
+['gesturestart','gesturechange'].forEach(n=>addEventListener(n,e=>e.preventDefault()));
+
+function draw(list,cam,f,yaw,time,alpha,cy){
+  const co=Math.cos(yaw),si=Math.sin(yaw),out=[];
+  for(const q of list){
+    const open=ease((time-q.delay)/2.4);
+    if(!open)continue;
+    const g=.15+.85*open,tw=(1-open)*2.5,ct=Math.cos(tw),st=Math.sin(tw);
+    const beat=q.heart?1+.035*Math.max(0,Math.sin(time*5)):1;
+    const lx=(q.p[0]*ct-q.p[1]*st)*g*beat,ly=(q.p[0]*st+q.p[1]*ct)*g*beat;
+    const px=q.c[0]*open+lx,py=q.c[1]*open+ly,pz=q.c[2]+q.p[2]*g;
+    const rx=px*co+pz*si,rz=pz*co-px*si;
+    const z=rz-cam[2];
+    if(z<25)continue;
+    const k=f/z,sx=W/2+(rx-cam[0])*k,sy=cy-(py-cam[1])*k,s=q.s*k*1.2;
+    if(sx<-s||sx>W+s||sy<-s||sy>H+s)continue;
+    out.push([z,sx,sy,s,q,open*Math.min(1,(z-25)/70)]);
+  }
+  out.sort((m,n)=>n[0]-m[0]);
+  for(const [,sx,sy,s,q,o] of out){
+    x.globalAlpha=o*alpha;
+    x.drawImage(glyph[q.ch+q.col],sx-s/2,sy-s/2,s,s);
+  }
+  x.globalAlpha=1;
+}
+
+function text(str,px,y,maxW,color){
+  x.font=`italic ${px}px Georgia,serif`;
+  const w=x.measureText(str).width;
+  if(w>maxW)x.font=`italic ${px*maxW/w}px Georgia,serif`;
+  x.fillStyle=color;x.fillText(str,W/2,y);
+}
+
+function frame(now){
+  const T=(now-start)/1000+(still?6:0);
+  x.fillStyle='#000';x.fillRect(0,0,W,H);
+  const f=Math.min(W,H*.8)*1.25;
+  zoomNow+=(goal-zoomNow)*.12;
+  if(!inside&&zoomNow>.985)inside=now;
+  hint.style.opacity=!inside&&T>3.5&&goal<.15?1:0;
+
+  if(!inside){
+    const a=ease(zoomNow/.75),b=clamp((zoomNow-.75)/.25);
+    const z=lerp(lerp(-900,-330,a),HZ+10,b*b);
+    const yaw=Math.sin(T*.8)*.25*(1-a);
+    draw(bouquet,[HZ*Math.sin(yaw)*a,0,z],f,yaw,T,1,H*lerp(.45,.5,a));
+    const flash=ease((zoomNow-.9)/.09);
+    if(flash){x.fillStyle=`rgba(40,0,10,${flash})`;x.fillRect(0,0,W,H)}
+  }else{
+    const t=(now-inside)/1000;
+    const k=Math.min(W/760,(H-90)/720),D=1200;
+    const zoom=lerp(.55,1,ease(t/3));
+    draw(inner,[0,0,-D],k*D*zoom,Math.sin(t*.45)*.07,t+.3,1,H*.5);
+    const in1=ease((t-2.8)/1.5),in2=ease((t-3.6)/1.5);
+    const fs=Math.min(62,64*k),mw=440*k;
+    x.textAlign='center';x.textBaseline='middle';
+    x.shadowColor='#ff4d6d';x.shadowBlur=18;
+    x.globalAlpha=ease((t-2)/1.5);
+    text('Kevser,',fs*.75,H*.5-fs*1.35,mw,'#ff8a9d');
+    x.globalAlpha=in1;
+    text('Benimle',fs,H*.5-fs*.15,mw,'#fff4f5');
+    x.globalAlpha=in2;
+    text('evlenir misin?',fs,H*.5+fs*1.05,mw,'#fff4f5');
+    x.shadowBlur=0;x.globalAlpha=1;
+    const fade=1-ease(t/1.2);
+    if(fade){x.fillStyle=`rgba(40,0,10,${fade})`;x.fillRect(0,0,W,H)}
+    if(t>5)again.style.display='block';
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
