@@ -51,7 +51,7 @@ p{line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 <script>
 // AÇIKLAMALAR: "ay.gün": "yazı"  (ay adları: ocak subat mart nisan mayis haziran temmuz agustos eylul ekim kasim aralik)
 const NOTLAR={
- "ocak.1":"Buraya o günün açıklamasını yaz.",
+ "ocak.1":"Şaka gibi 1 ay geçmişti şimdi ise bu tarihin üstünden +1 yıl daha hala yanımdasın iyi ki yanımdasın sevgilim<3",
 };
 const YIL=2026;
 const DOSYA="ocak subat mart nisan mayis haziran temmuz agustos eylul ekim kasim aralik".split(" ");
@@ -111,7 +111,44 @@ const half=(x,y,r,a,b,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,a,b);g.fi
 const G=(x,y,w,h,a,b)=>{const q=g.createLinearGradient(x,y,x+w,y+h);q.addColorStop(0,a);q.addColorStop(1,b);return q};
 const block=(x,y,w,h,a,b,r=2)=>box(x,y,w,h,G(x,y,w,h,a,b),r);
 const ball=(x,y,rx,ry,a,b)=>{O(x,y,rx+.7,ry+.7,"#4a3358");O(x,y,rx,ry,G(x-rx,y-ry,rx*2,ry*2,a,b))};
+const BANNER={4:"MMA",6:"vibesal"};
+const COL={4:["#c8283c","#6e0f22"],6:["#8a5cf0","#3f2390"]};
+function banner(x,y,text,i){
+ const w=text.length>4?30:21,top=y-30;
+ for(const d of [-w-3,w+3]){block(x+d-1.5,top-2,3,50,"#a97550","#6a4330",1);ball(x+d,top-3,3,3,"#ffe38a","#b8860b")}
+ g.beginPath();const sw=k=>Math.sin(t/14+k/9)*1.6;
+ g.moveTo(x-w,top+2);for(let k=-w;k<=w;k+=3)g.lineTo(x+k,top+2+sw(k));
+ for(let k=w;k>=-w;k-=3)g.lineTo(x+k,top+22+sw(k));g.closePath();
+ g.fillStyle=G(x-w,top,w*2,22,...COL[i]);g.fill();g.strokeStyle="#4a3358";g.lineWidth=1;g.stroke();
+ g.font="800 "+(text.length>4?11:13)+"px Nunito,sans-serif";g.textAlign="center";g.fillStyle="#fff";g.fillText(text,x,top+16+sw(0));
+ for(const d of [-w,w])O(x+d,top+2+sw(d),1.6,1.6,"#ffe38a");
+}
+const PH={};
+function pic(name){if(!PH[name]){const im=new Image(),o=PH[name]={im,ok:false};im.onload=()=>o.ok=true;im.src="resimler/"+name}return PH[name]}
+// küçük çerçeveli fotoğraf; iw x ih = fotoğraf alanı
+function polaroid(x,y,rot,name,iw=28,ih=28){
+ const p=pic(name),fw=iw+6,fh=ih+12;
+ g.save();g.translate(x,y);g.rotate(rot);
+ block(-fw/2,-fh/2-3,fw,fh,"#fffaf2","#efe3d2",2);
+ const l=-iw/2,tp=-fh/2;
+ if(p.ok){const W0=p.im.naturalWidth,H0=p.im.naturalHeight,k=Math.max(iw/W0,ih/H0),w=iw/k,h=ih/k;g.drawImage(p.im,(W0-w)/2,(H0-h)/2,w,h,l,tp,iw,ih)}
+ else R(l,tp,iw,ih,"#f3dfe4",1);
+ g.strokeStyle="#4a3358";g.lineWidth=.6;g.strokeRect(l,tp,iw,ih);
+ g.save();g.translate(0,fh/2-9);g.scale(.45,.45);heart(0,-4,"#e8557f");g.restore();
+ R(-6,-fh/2-6,12,5,"#ffe38a99",1);g.restore();
+}
+function gift(x,y){
+ const a=x-38;O(a,y+3,16,3.5,"#0002");
+ block(a-14,y-14,28,17,"#ef7096","#b8325c",2);block(a-16,y-22,32,9,"#f58aac","#c8446c",2);
+ R(a-3,y-22,6,25,"#ffe38a",1);R(a-16,y-19,32,3,"#ffe38a",1);
+ ball(a-5,y-27,5.5,4,"#ffe9a8","#e0b030");ball(a+5,y-27,5.5,4,"#ffe9a8","#e0b030");ball(a,y-24,3,3,"#ffd75e","#d99a1c");
+ for(const d of [-1,1])line("#e0b030",1.2,a+d,y-23,a+d*6,y-19);
+ polaroid(x+34,y-8,.1,"06.06.2026.2.jpg");
+}
 const DECO={
+ 5:gift,
+ 7:(x,y)=>{polaroid(x-42,y-6,-.08,"21.08.2026.2.jpg");polaroid(x+42,y-6,.08,"26.08.2026.2.jpg")},
+ 11:(x,y)=>{polaroid(x,y-26,0,"mcpe1.jpg",78,35);O(x-40,y+6,3,3,"#ffe38a");O(x+40,y+6,3,3,"#ffe38a")},
  0:(x,y)=>{const a=x-40; // dövüş oyunu atari makinesi
   block(a-14,y-38,28,42,"#7a3040","#35121e",4);block(a-11,y-35,22,7,"#ffd75e","#d9822b");label("VS",a,y-29.5);
   block(a-11,y-26,22,15,"#3b3f70","#14142a");for(const [d,c] of [[-5,"#6fd0e8"],[5,"#ff8a5c"]]){O(a+d,y-21,2,2,c);line(c,2,a+d,y-19,a+d,y-15);line(c,1.3,a+d-2,y-13,a+d,y-15,a+d+2,y-13);line(c,1.3,a+d,y-18,a+d*.3,y-18)}
@@ -166,7 +203,7 @@ function draw(){
   box(x-14,p.y-20,28,12,got?"#ffe38a":"#c47b58",6);box(x-14,p.y-11,28,14,"#a5624a");
   R(x-9,p.y-19,4,21,"#f2c14e",1);R(x+5,p.y-19,4,21,"#f2c14e",1);box(x-3,p.y-13,6,7,"#ffe38a",2);
   heart(x,p.y-35+Math.sin(t/20+i)*2,got?"#e8557f":"#fff6f0");
-  if(DECO[i]){g.save();g.translate(0,-42);O(x-40,p.y+5,17,4,"#0002");O(x+40,p.y+5,17,4,"#0002");DECO[i](x,p.y);g.restore()}
+  if(DECO[i]||BANNER[i]){g.save();g.translate(0,-42);O(x-40,p.y+5,17,4,"#0002");O(x+40,p.y+5,17,4,"#0002");DECO[i]?.(x,p.y);if(BANNER[i])banner(x,p.y,BANNER[i],i);g.restore()}
   label(AY[i],x,p.y+13);
  }
  const moving=Math.hypot(goal.x-me.x,goal.y-me.y)>1,step=moving&&t%16<8?3:0;
